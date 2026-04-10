@@ -1,0 +1,6 @@
+# Pi-hole persistent data (contains local config & gravity DB)
+etc-pihole/
+etc-dnsmasq.d/
+
+# Environment secrets
+.env

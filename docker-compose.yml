@@ -1,0 +1,54 @@
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    hostname: pihole
+    ports:
+      # DNS
+      - "53:53/tcp"
+      - "53:53/udp"
+      # Web Admin Interface
+      - "8080:80/tcp"
+    environment:
+      # ── Timezone ──────────────────────────────────────────────
+      # Set to your local timezone (TZ database name)
+      # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      TZ: "Asia/Kolkata"
+
+      # ── Web Admin Password ────────────────────────────────────
+      # Change this to a strong, unique password
+      FTLCONF_webserver_api_password: "changeme"
+
+      # ── DNS Listening Mode ────────────────────────────────────
+      # "ALL"  = respond to DNS queries from any origin (needed for network-wide blocking)
+      # "LOCAL" = respond only to queries from directly-connected subnets
+      FTLCONF_dns_listeningMode: "all"
+
+      # ── Upstream DNS Servers ──────────────────────────────────
+      # Pi-hole forwards non-blocked queries to these resolvers.
+      # Cloudflare (1.1.1.1) + Google (8.8.8.8) for redundancy.
+      FTLCONF_dns_upstreams: "1.1.1.1;8.8.8.8"
+
+      # ── Rate Limiting ─────────────────────────────────────────
+      # Default is 1000 queries / 60 seconds per client.
+      # Set to 0/0 to disable rate-limiting on busy networks.
+      FTLCONF_dns_rateLimit: "0/0"
+
+    volumes:
+      # Persist Pi-hole config (blocklists, settings, gravity DB)
+      - "./etc-pihole:/etc/pihole"
+      # Persist dnsmasq overrides (custom DNS records, DHCP, etc.)
+      - "./etc-dnsmasq.d:/etc/dnsmasq.d"
+
+    cap_add:
+      - NET_ADMIN   # Required for DHCP & low-port binding
+
+    restart: unless-stopped
+
+    # ── Health Check ────────────────────────────────────────────
+    healthcheck:
+      test: ["CMD", "dig", "+short", "+norecurse", "+retry=0", "@127.0.0.1", "pi.hole"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
